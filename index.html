@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام الفرز الأولي الذكي - Smart Triage AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f4c81;
+      --primary-light: #e0f2fe;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --esi-1: #dc2626;
+      --esi-2: #ea580c;
+      --esi-3: #d97706;
+      --esi-4: #16a34a;
+      --esi-5: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: linear-gradient(135deg, #0f172a, var(--primary));
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 800; }
+    header span { font-size: 0.85rem; opacity: 0.85; }
+
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+    .preset-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: 0.2s;
+    }
+    .preset-btn:hover { background: rgba(255,255,255,0.28); }
+
+    .container {
+      max-width: 1320px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) { .container { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    input.abnormal { border-color: var(--esi-1); background: #fef2f2; color: #991b1b; font-weight: 700; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .chip {
+      padding: 7px 13px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: 0.2s;
+      user-select: none;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .btn-analyze {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: 0.2s;
+    }
+    .btn-analyze:hover { background: #09355c; }
+
+    /* Result Box */
+    .result-banner {
+      border-radius: 12px;
+      padding: 18px;
+      color: #fff;
+      margin-bottom: 14px;
+      transition: 0.3s;
+    }
+    .esi-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.22);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .result-banner h2 { font-size: 1.4rem; margin-bottom: 4px; }
+    .xai-box {
+      background: #f8fafc;
+      border-right: 4px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .xai-box h4 { font-size: 0.92rem; margin-bottom: 6px; color: var(--primary); }
+    .xai-box ul { padding-right: 18px; font-size: 0.88rem; line-height: 1.6; }
+
+    .hitl-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn-approve {
+      flex: 1;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-override {
+      background: #fff;
+      border: 1.5px solid var(--muted);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Queue Table */
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      background: #fff;
+      border-right-width: 6px;
+    }
+    .q-info h4 { font-size: 0.95rem; margin-bottom: 3px; }
+    .q-info p { font-size: 0.8rem; color: var(--muted); }
+    .q-tag {
+      padding: 4px 10px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Smart Triage AI | نظام الفرز الأولي الذكي للطوارئ</h1>
+    <span>نموذج تطبيقي لدعم القرار السريري وتفسير مستويات الخطورة (ESI)</span>
+  </div>
+  <div class="presets">
+    <button class="preset-btn" onclick="loadPreset('critical')">سيناريو 1: حالة حرجة</button>
+    <button class="preset-btn" onclick="loadPreset('urgent')">سيناريو 2: اشتباه قلبي</button>
+    <button class="preset-btn" onclick="loadPreset('moderate')">سيناريو 3: حالة متوسطة</button>
+    <button class="preset-btn" onclick="loadPreset('stable')">سيناريو 4: مستقرة</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Right Column: Intake Form -->
+  <div>
+    <div class="card">
+      <div class="card-title">1. بيانات المريض والتاريخ الصحي (EHR)</div>
+      <div class="grid-3">
+        <div>
+          <label>اسم المريض</label>
+          <input type="text" id="pName" value="أحمد عبدالله" />
+        </div>
+        <div>
+          <label>العمر</label>
+          <input type="number" id="pAge" value="58" />
+        </div>
+        <div>
+          <label>درجة الوعي</label>
+          <select id="consciousness">
+            <option value="alert">واعٍ ومستجيب (Alert)</option>
+            <option value="confused">تشوش ذهني / خمول</option>
+            <option value="unresponsive">فاقد للوعي (Unresponsive)</option>
+          </select>
+        </div>
+      </div>
+
+      <label style="margin-top:12px;">الأمراض المزمنة المسجلة:</label>
+      <div class="chips" id="historyChips">
+        <div class="chip" data-val="السكري">السكري</div>
+        <div class="chip" data-val="ارتفاع ضغط الدم">ارتفاع ضغط الدم</div>
+        <div class="chip" data-val="أمراض القلب">أمراض القلب</div>
+        <div class="chip" data-val="الربو">الربو</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">2. العلامات الحيوية (Vital Signs)</div>
+      <div class="grid-3">
+        <div>
+          <label>النبض (نبضة/دقيقة)</label>
+          <input type="number" id="hr" value="92" oninput="validateVitals()" />
+        </div>
+        <div>
+          <label>الضغط الانقباضي (mmHg)</label>
+          <input type="number" id="sbp" value="130" oninput="validateVitals()" />
+        </div>
+        <div>
+          <label>تشبع الأكسجين (SpO2 %)</label>
+          <input type="number" id="spo2" value="97" oninput="validateVitals()" />
+        </div>
+        <div>
+          <label>معدل التنفس (نفس/دقيقة)</label>
+          <input type="number" id="rr" value="18" oninput="validateVitals()" />
+        </div>
+        <div>
+          <label>الحرارة (°C)</label>
+          <input type="number" step="0.1" id="temp" value="37.2" oninput="validateVitals()" />
+        </div>
+        <div>
+          <label>مقياس الألم (0 - 10)</label>
+          <input type="number" min="0" max="10" id="pain" value="3" />
+        </div>
+      </div>
+
+      <label style="margin-top:14px;">الأعراض الرئيسية (Chief Complaints):</label>
+      <div class="chips" id="symptomChips">
+        <div class="chip" data-val="ألم في الصدر">ألم في الصدر</div>
+        <div class="chip" data-val="ضيق تنفس حاد">ضيق تنفس حاد</div>
+        <div class="chip" data-val="دوار أو إغماء">دوار أو إغماء</div>
+        <div class="chip" data-val="ألم بطن">ألم بطن</div>
+        <div class="chip" data-val="ارتفاع حرارة">ارتفاع حرارة</div>
+        <div class="chip" data-val="جرح سطحي / كدمة">جرح سطحي / كدمة</div>
+      </div>
+
+      <button class="btn-analyze" onclick="runTriageAI()">تشغيل خوارزمية الفرز الذكي (Analyze)</button>
+    </div>
+  </div>
+
+  <!-- Left Column: AI Decision & Smart Queue -->
+  <div>
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="card-title">
+        <span>3. بطاقة القرار والتفسير السريري (XAI)</span>
+        <span id="confidenceText" style="font-size:0.85rem; color:#16a34a;">ثقة النموذج: 95%</span>
+      </div>
+
+      <div class="result-banner" id="resultBanner">
+        <div class="esi-badge" id="esiLevelBadge">المستوى 2</div>
+        <h2 id="esiTitle">حالة طارئة جداً</h2>
+        <p id="esiTime">الزمن المستهدف للتدخل الطبي: أقل من 10 دقائق</p>
+      </div>
+
+      <div class="xai-box">
+        <h4>لماذا اتخذ النموذج هذا القرار؟ (Explainable AI)</h4>
+        <ul id="reasonsList"></ul>
+      </div>
+
+      <div class="hitl-actions">
+        <button class="btn-approve" onclick="approveAndAdd()">اعتماد التصنيف وإضافة للقائمة</button>
+        <select id="overrideSelect" style="width:auto;">
+          <option value="">تعديل بشري...</option>
+          <option value="1">تعديل إلى مستوى 1</option>
+          <option value="2">تعديل إلى مستوى 2</option>
+          <option value="3">تعديل إلى مستوى 3</option>
+          <option value="4">تعديل إلى مستوى 4</option>
+          <option value="5">تعديل إلى مستوى 5</option>
+        </select>
+        <button class="btn-override" onclick="overrideAndAdd()">اعتماد التعديل</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>4. قائمة الانتظار الذكية (مرتبة حسب الخطورة)</span>
+        <span id="queueCount" style="font-size:0.85rem;">2 مرضى</span>
+      </div>
+      <div id="queueContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // تفعيل أزرار الاختيار السريع (Chips)
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('active'));
+  });
+
+  let currentAnalysis = null;
+  let queue = [
+    { name: "سارة محمد", age: 34, level: 3, label: "حالة متوسطة", color: "#d97706", summary: "ألم بطن + حرارة 38.4°C", overridden: false },
+    { name: "خالد العتيبي", age: 25, level: 4, label: "حالة مستقرة", color: "#16a34a", summary: "التواء كاحل بسيط", overridden: false }
+  ];
+
+  function validateVitals() {
+    const hr = +document.getElementById('hr').value;
+    const sbp = +document.getElementById('sbp').value;
+    const spo2 = +document.getElementById('spo2').value;
+    const rr = +document.getElementById('rr').value;
+    const temp = +document.getElementById('temp').value;
+
+    document.getElementById('hr').classList.toggle('abnormal', hr > 110 || hr < 50);
+    document.getElementById('sbp').classList.toggle('abnormal', sbp < 90 || sbp > 180);
+    document.getElementById('spo2').classList.toggle('abnormal', spo2 < 92);
+    document.getElementById('rr').classList.toggle('abnormal', rr > 24 || rr < 10);
+    document.getElementById('temp').classList.toggle('abnormal', temp >= 39.0);
+  }
+
+  function loadPreset(type) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    const setChips = (vals) => {
+      document.querySelectorAll('.chip').forEach(c => {
+        if (vals.includes(c.dataset.val)) c.classList.add('active');
+      });
+    };
+
+    if (type === 'critical') {
+      pName.value = "سعد الغامدي"; pAge.value = 67; consciousness.value = "confused";
+      hr.value = 138; sbp.value = 82; spo2.value = 84; rr.value = 32; temp.value = 37.8; pain.value = 9;
+      setChips(["أمراض القلب", "السكري", "ضيق تنفس حاد"]);
+    } else if (type === 'urgent') {
+      pName.value = "فهد الحربي"; pAge.value = 54; consciousness.value = "alert";
+      hr.value = 112; sbp.value = 155; spo2.value = 93; rr.value = 23; temp.value = 37.0; pain.value = 8;
+      setChips(["ارتفاع ضغط الدم", "ألم في الصدر"]);
+    } else if (type === 'moderate') {
+      pName.value = "نورة القحطاني"; pAge.value = 29; consciousness.value = "alert";
+      hr.value = 98; sbp.value = 118; spo2.value = 97; rr.value = 19; temp.value = 38.7; pain.value = 6;
+      setChips(["ألم بطن", "ارتفاع حرارة"]);
+    } else {
+      pName.value = "ماجد الزهراني"; pAge.value = 22; consciousness.value = "alert";
+      hr.value = 76; sbp.value = 120; spo2.value = 99; rr.value = 16; temp.value = 36.9; pain.value = 2;
+      setChips(["جرح سطحي / كدمة"]);
+    }
+    validateVitals();
+    runTriageAI();
+  }
+
+  function runTriageAI() {
+    const name = document.getElementById('pName').value || "مريض غير مسمى";
+    const age = +document.getElementById('pAge').value;
+    const cons = document.getElementById('consciousness').value;
+    const hr = +document.getElementById('hr').value;
+    const sbp = +document.getElementById('sbp').value;
+    const spo2 = +document.getElementById('spo2').value;
+    const rr = +document.getElementById('rr').value;
+    const temp = +document.getElementById('temp').value;
+    const pain = +document.getElementById('pain').value;
+
+    const history = [...document.querySelectorAll('#historyChips .chip.active')].map(c => c.dataset.val);
+    const symptoms = [...document.querySelectorAll('#symptomChips .chip.active')].map(c => c.dataset.val);
+
+    let level = 5;
+    let reasons = [];
+
+    // قواعد التصنيف السريري + XAI
+    if (cons === 'unresponsive' || spo2 < 88 || sbp < 90 || rr > 30) {
+      level = 1;
+      if (cons === 'unresponsive') reasons.push("فقدان الوعي يتطلب تدخل إنعاش فوري.");
+      if (spo2 < 88) reasons.push(`انخفاض حاد في تشبع الأكسجين (${spo2}%).`);
+      if (sbp < 90) reasons.push(`هبوط حاد في ضغط الدم الانقباضي (${sbp} mmHg) - مؤشر صدمة.`);
+      if (rr > 30) reasons.push(`تسارع خطير في معدل التنفس (${rr} نفس/دقيقة).`);
+    } else if (
+      cons === 'confused' ||
+      (symptoms.includes("ألم في الصدر") && (age >= 45 || history.length > 0)) ||
+      spo2 < 92 || hr > 125 || pain >= 8
+    ) {
+      level = 2;
+      if (cons === 'confused') reasons.push("وجود تشوش ذهني أو تغير في مستوى الإدراك.");
+      if (symptoms.includes("ألم في الصدر")) reasons.push("ألم في الصدر مع عوامل خطورة (العمر/التاريخ المرضي).");
+      if (spo2 < 92) reasons.push(`نقص أكسجة ملحوظ (${spo2}%).`);
+      if (hr > 125) reasons.push(`تسارع شديد في نبضات القلب (${hr} نبضة/دقيقة).`);
+      if (pain >= 8) reasons.push(`شدة ألم مرتفعة جداً (${pain}/10).`);
+    } else if (
+      symptoms.includes("ألم بطن") || temp >= 38.5 || (pain >= 5 && pain <= 7) || hr > 105
+    ) {
+      level = 3;
+      if (symptoms.includes("ألم بطن")) reasons.push("ألم بطن يتطلب فحوصات مخبرية أو تصويرية.");
+      if (temp >= 38.5) reasons.push(`ارتفاع ملحوظ في درجة الحرارة (${temp}°C).`);
+      if (pain >= 5) reasons.push(`مستوى ألم متوسط (${pain}/10).`);
+    } else if (symptoms.includes("جرح سطحي / كدمة") || pain >= 2) {
+      level = 4;
+      reasons.push("علامات حيوية مستقرة مع شكوى موضعية بسيطة.");
+    } else {
+      level = 5;
+      reasons.push("جميع العلامات الحيوية ضمن النطاق الطبيعي ولا توجد أعراض حادة.");
+    }
+
+    if (history.length > 0) {
+      reasons.push(`وجود أمراض مزمنة مسجلة (${history.join('، ')}) ترفع أولوية المراقبة.`);
+    }
+
+    const meta = {
+      1: { label: "حالة حرجة (Resuscitation)", time: "تدخل فوري (0 دقيقة) - غرفة الإنعاش", color: "#dc2626", conf: "98%" },
+      2: { label: "حالة طارئة جداً (Emergent)", time: "الزمن المستهدف: أقل من 10 دقائق", color: "#ea580c", conf: "94%" },
+      3: { label: "حالة متوسطة (Urgent)", time: "الزمن المستهدف: 30 دقيقة", color: "#d97706", conf: "91%" },
+      4: { label: "حالة مستقرة (Less Urgent)", time: "الزمن المستهدف: 60 دقيقة (المسار السريع)", color: "#16a34a", conf: "93%" },
+      5: { label: "غير طارئة (Non-Urgent)", time: "الزمن المستهدف: 120 دقيقة / رعاية أولية", color: "#2563eb", conf: "96%" }
+    };
+
+    currentAnalysis = {
+      name, age, level,
+      label: meta[level].label,
+      color: meta[level].color,
+      summary: symptoms.length ? symptoms.join(" + ") : "تقييم عام"
+    };
+
+    document.getElementById('resultCard').style.display = 'block';
+    document.getElementById('resultBanner').style.background = meta[level].color;
+    document.getElementById('esiLevelBadge').textContent = `المستوى ${level} (ESI-${level})`;
+    document.getElementById('esiTitle').textContent = meta[level].label;
+    document.getElementById('esiTime').textContent = meta[level].time;
+    document.getElementById('confidenceText').textContent = `ثقة النموذج: ${meta[level].conf}`;
+
+    const list = document.getElementById('reasonsList');
+    list.innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
+  }
+
+  function approveAndAdd() {
+    if (!currentAnalysis) return;
+    queue.push({ ...currentAnalysis, overridden: false });
+    renderQueue();
+  }
+
+  function overrideAndAdd() {
+    if (!currentAnalysis) return;
+    const newLvl = +document.getElementById('overrideSelect').value;
+    if (!newLvl) return alert("اختر المستوى الجديد أولاً.");
+    const colors = { 1: "#dc2626", 2: "#ea580c", 3: "#d97706", 4: "#16a34a", 5: "#2563eb" };
+    queue.push({
+      ...currentAnalysis,
+      level: newLvl,
+      label: `معدل بشرياً (المستوى ${newLvl})`,
+      color: colors[newLvl],
+      overridden: true
+    });
+    renderQueue();
+  }
+
+  function renderQueue() {
+    queue.sort((a, b) => a.level - b.level);
+    document.getElementById('queueCount').textContent = `${queue.length} مرضى`;
+    const container = document.getElementById('queueContainer');
+    container.innerHTML = queue.map((item, idx) => `
+      <div class="queue-item" style="border-right-color:${item.color}">
+        <div class="q-info">
+          <h4>${idx + 1}. ${item.name} (${item.age} سنة) ${item.overridden ? '⚠️' : ''}</h4>
+          <p>${item.summary}</p>
+        </div>
+        <div class="q-tag" style="background:${item.color}">
+          المستوى ${item.level}<br><small>${item.label.split(' ')[0]} ${item.label.split(' ')[1] || ''}</small>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderQueue();
+</script>
+</body>
+</html>
